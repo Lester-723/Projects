@@ -27,6 +27,20 @@ parser.add_argument(
     required= True
 )
 
+parser.add_argument(
+    "--azure_tracking_id"
+    type = str,
+    dest = "tracking_id",
+    required = True
+)
+
+parser.add_argument(
+    "--azure_experiment_name"
+    type = str,
+    dest = "experiment_name",
+    required = True
+)
+
 input_args = parser.parse_args()
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2] #the absolute file path of the script
