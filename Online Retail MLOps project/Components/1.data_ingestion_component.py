@@ -13,7 +13,7 @@ parser = argparse.ArgumentParser()
 
 # dataset name argument name
 parser.add_argument(
-    "--dataset_nme",
+    "--dataset_name",
     dest = "data",
     type = str,
     required = True
@@ -45,11 +45,11 @@ input_args = parser.parse_args()
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2] #the absolute file path of the script
  
-RAW_DIR = PROJECT_ROOT / "data" / "raw" # directory for storing the requested data locally
+RAW_DIR = PROJECT_ROOT / "raw" # directory for storing the requested data locally
 
 METADATA_DIR = PROJECT_ROOT / "metadata" # directory for storing the ingestion process
 
-DATASET_NAME = input_args.dataset_nme
+DATASET_NAME = input_args.dataset_name
 
 SOURCE_URL = input_args.source_url # source of the data
 
@@ -57,7 +57,7 @@ SOURCE_URL = input_args.source_url # source of the data
 ZIP_FILE_PATH = RAW_DIR / "download_file.zip" 
 
 # The final dataset path
-FINAL_PATH = RAW_DIR / DATASET_NAME
+FINAL_PATH = PROJECT_ROOT / "data" / DATASET_NAME
 
 
 
