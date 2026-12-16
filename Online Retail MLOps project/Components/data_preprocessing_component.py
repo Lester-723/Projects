@@ -1,7 +1,7 @@
 import pandas as pd
 import numpy as np
 import openpyxl
-from 1.data_ingestion_component import FINAL_PATH
+from data_ingestion_component.py import FINAL_PATH
 
 
 def preprocess_data():
@@ -32,7 +32,7 @@ def preprocess_data():
 
     # replacing values and changing invoice datatype to numeric
     file.replace({"InvoiceType" : {"" : "Normal", "C" : "Cancelled","A" : "Adjustments"}}, inplace = True)
-    df.['Invoice'] = pd.to_numeric(df['Invoice'])
+    df['Invoice'] = pd.to_numeric(df['Invoice'])
 
     #>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 

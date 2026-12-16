@@ -28,14 +28,14 @@ parser.add_argument(
 )
 
 parser.add_argument(
-    "--azure_tracking_id"
+    "--azure_tracking_id",
     type = str,
     dest = "tracking_id",
     required = True
 )
 
 parser.add_argument(
-    "--azure_experiment_name"
+    "--azure_experiment_name",
     type = str,
     dest = "experiment_name",
     required = True
@@ -120,7 +120,7 @@ def check_and_read_from_zip_data(input_args):
     
 #------------------------------------------------------------------------------------------------------------
 
-def extract_data(input_args)
+def extract_data(input_args):
     workbook_name = []
     archived_zip_file = check_and_read_from_zip_data(input_args)
     # store the workbook name if the workbook is an excel file
@@ -180,7 +180,7 @@ def metadata_storage(input_args):
 
 # checking the contents of excel notebook if they are empty or not
 
-if __name__ = "__main__":
+if __name__ == "__main__":
 
     result = metadata_storage(input_args)
 
