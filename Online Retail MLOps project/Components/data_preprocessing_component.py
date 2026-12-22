@@ -44,10 +44,10 @@ def preprocess_data():
 
     # adding the length of the stock code feature 
     df.insert(3 , value = stock_num_chars , column = "StockIDLength")
-    # adding a stock sub code because same stock code have a suffix alphabet
+    # adding a stock sub code because same stock code have a  different suffix alphabet
     df.insert(4, value = "", column = "StockSubCode")
     #specifying stock condition for ID length greater than 5 and less than 9
-    stock_cond1 = (df['StockIDLength'] > 5 & df['StockIDLength'] < 9)
+    stock_cond1 = (df['StockIDLength'] > 5) & (df['StockIDLength'] < 9)
 
     stock_filter_1 = df[stock_cond1]['StockCode'].str.split(r"[A-Z,a-z]", expand = True)
     stock_filter_2 =  df[stock_cond1]['StockCode'].str.split(r"[0-9]", expand = True)
@@ -56,7 +56,62 @@ def preprocess_data():
     df.loc[stock_cond1, 'StockCode'] = stock_filter_1.replace(r"^\s*$", pd.NA, regex=True).bfill(axis=1).iloc[:, 0]
     df.loc[stock_cond1, 'StockSubCode'] = stock_filter_2.replace(r"^\s*$", pd.NA, regex=True).bfill(axis=1).iloc[:, 0]
 
+    stock_cond2 = (df['StockIDLength'] >= 9)
+    stock_cond3 = (df['StockCode'].str.contains(r'[A-Z,a-z]', regex = True) == True)
+
+    # Characters above 9 have no pattern , replaced by a specific number
+    df.loc[stock_cond2, 'StockCode'] = df.loc[stock_cond2,'StockCode'].replace({"AMAZONFEE" : 99999 , "BANK CHARGES" : 99998 ,
+    r"^gift_0001_\d+$" : 99997,},  regex=True)
+
+    stock_filter3 = df[stock_cond2 & stock_cond3]['StockCode'].str.split(r"[0-9]", expand = True)
+
+    df.loc[stock_cond2 & stock_cond3 , 'StockSubCode'] = stock_filter3.replace(r'^\s*$', pd.NA, regex  = True).bfill(axis = 1).iloc[:,0]
+
+    # replacing DSGG , DSSGSGIRL , DSSGLGIRL with a specific number
+    df.loc[stock_cond2 & stock_cond3 , 'StockSubCode'] = 99990
+
+    stock_cond4 = file['StockCode'].str.contains(r'[A-Z,a-z]') == True
     
+    stock_filter4 = df[stock_cond4]['StockCode'].str.split(r'[0-9]', expand = True)
+
+    df.loc[stock_cond4 , "StockSubCode"] = stock_filter4.replace(r'^\s*$', pd.NA, regex  = True).bfill(axis = 1).iloc[:,0]
+    
+    # replacing string values within Stock Code with specific numbers
+    df.loc[stock_cond4 , "StockCode"] = df.loc[stock_cond4 , "StockCode"].replace({
+        r"^POST$" : 99996, 
+        r"^PADS$" : 99995,
+        r"^GIFT$" : 99997,
+        r"^DOT$" : 99994, 
+        r"^m$": 99993,
+        r"^M$": 99993,
+        r"^S$": 99992,
+        r"^D$": 99991,
+        r"^C2$": 98989,
+        r"^C3$" : 98989, 
+        r"^B$": 97979
+        }, regex = True)
+
+    # For unidentified StockCode or Empty Stock Code
+    df.loc[df['StockCode'].isnull() == True, 'StockCode'] = 90000
+
+    # Filling missing Customer IDs which are Unique with 5 characters
+    df['Customer ID'].fillna(99999, inplace = True)
+
+    return df
+
+    def identifying_categories():
+
+        df = preprocess_data()
+
+        df['Description'] = df['Description'].str.upper()
+
+        df.fillna({"Description":'UNKNOWN'}, inplace = True)
+
+        # Identifying Category through Description Patterns
+
+
+
+
 
 
     
