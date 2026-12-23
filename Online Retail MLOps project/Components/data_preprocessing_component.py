@@ -46,7 +46,7 @@ def preprocess_data():
     df.loc[invoice_condition,"InvoiceType"] = invoice_filter_2.replace(r"^\s*$", pd.NA, regex=True).bfill(axis=1).iloc[:, 0]
 
     # replacing values and changing invoice datatype to numeric
-    file.replace({"InvoiceType" : {"" : "Normal", "C" : "Cancelled","A" : "Adjustments"}}, inplace = True)
+    file.replace({"InvoiceType" : {"" : "Normal", "C" : "Returns","A" : "Adjustments"}}, inplace = True)
     df['Invoice'] = pd.to_numeric(df['Invoice'])
 
     #>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
@@ -141,6 +141,29 @@ def identifying_categories():
     # Identifying Category through Description Patterns in the data reference file
 
     df['Category'] = df.apply(product_classification , axis = 1)
+
+    return df
+
+def sales_returns():
+
+    df = identifying_categories()
+    # creating a new df for proposing returns
+    returns_df = df[df['Quantity'] <= 0].copy()
+
+    irrelevant_invoice_code = ['UNKNOWN CATEGORY', 'SERVICES AND NON PRODUCT']
+    irrelevant_invoice_code = [99996,99995,99997,99994,99993,99992,99991,98989,97979,90000]
+
+    returns_df = returns_df[
+        (~returns_df['Category'].isin(irrelevant_stock_code))
+        &
+        (~returns_df['StockCode'].isin(irrelevant_invoice_code))
+    ]
+
+
+
+
+
+
 
 
 
