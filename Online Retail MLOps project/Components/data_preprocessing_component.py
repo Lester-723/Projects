@@ -1,8 +1,23 @@
 import pandas as pd
 import numpy as np
 import openpyxl
+import sys
+import argparse 
 from data_ingestion_component.py import FINAL_PATH
 
+parser = argparse.ArgumentParser()
+
+parser.add_argument(
+    '--insert_new_file',
+    type = str,
+    required= True
+)
+
+input_args = parser.parse_args()
+
+sys.path.insert(0 , input_args.insert_new_file)
+
+from data_reference import CATEGORY_PATTERNS
 
 def preprocess_data():
     #reading data obtained from UCIML 
@@ -44,8 +59,11 @@ def preprocess_data():
 
     # adding the length of the stock code feature 
     df.insert(3 , value = stock_num_chars , column = "StockIDLength")
+
     # adding a stock sub code because same stock code have a  different suffix alphabet
+    # StockSubCode was added to ensure format consistency in StockCode and make and uniquely idenrifiable
     df.insert(4, value = "", column = "StockSubCode")
+
     #specifying stock condition for ID length greater than 5 and less than 9
     stock_cond1 = (df['StockIDLength'] > 5) & (df['StockIDLength'] < 9)
 
@@ -94,20 +112,38 @@ def preprocess_data():
     # For unidentified StockCode or Empty Stock Code
     df.loc[df['StockCode'].isnull() == True, 'StockCode'] = 90000
 
+    # converting the empty spaces to missing values to fill it much easier
+    df.replace({"StockSubCode" : r"^\s*$"} , pd.NA , regex = True , inplace = True)
+
+    df.fillna({"StockSubCode" : "-"}, inplace = True)
+
     # Filling missing Customer IDs which are Unique with 5 characters
-    df['Customer ID'].fillna(99999, inplace = True)
+    df.fillna({'Customer ID' : 99999}, inplace = True)
 
     return df
 
-    def identifying_categories():
+def product_classification(row):
+    rules = [(SERVICES, NON_PRODUCT), *OVERRIDES, *CATEGORY_PATTERNS.items()]
+    if row['Description'] != 'UNKNOWN':
+        for category , patterns in rules:
+            if re.search(patterns , row['Description']):
+                return category
+    else : 
+        return "UNKNOWN CATEGORY"
 
-        df = preprocess_data()
+def identifying_categories():
 
-        df['Description'] = df['Description'].str.upper()
+    df = preprocess_data()
 
-        df.fillna({"Description":'UNKNOWN'}, inplace = True)
+    df['Description'] = df['Description'].str.upper()
 
-        # Identifying Category through Description Patterns
+    df.fillna({"Description":'UNKNOWN'}, inplace = True)
+    # Identifying Category through Description Patterns in the data reference file
+
+    df['Category'] = df.apply(product_classification , axis = 1)
+
+
+
 
 
 
