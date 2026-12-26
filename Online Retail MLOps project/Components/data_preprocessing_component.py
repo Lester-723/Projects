@@ -246,7 +246,11 @@ def final_preprocessing():
 
     df = sales_returns()
 
-    final_df = df[['CustomerID','Country','Invoice','StockCode','StockSubCode',"Description",'Category','Quantity','InvoiceDate','Price','Updated Quantity']]
+    df['Revenue'] = df['Price'] * df['Updated Quantity']
+
+    df['Revenue'] = df['Revenue'].round(1)
+    
+    final_df = df[['CustomerID','Country','Invoice','StockCode','StockSubCode',"Description",'Category','Quantity','InvoiceDate','Price','Updated Quantity','Revenue']]
 
     final_df.rename(columns = {
         "Updated Quantity" : "Quantity"
