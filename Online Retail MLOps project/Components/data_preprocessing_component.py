@@ -46,7 +46,7 @@ def preprocess_data():
     df.loc[invoice_condition,"InvoiceType"] = invoice_filter_2.replace(r"^\s*$", pd.NA, regex=True).bfill(axis=1).iloc[:, 0]
 
     # replacing values and changing invoice datatype to numeric
-    file.replace({"InvoiceType" : {"" : "Normal", "C" : "Returns","A" : "Adjustments"}}, inplace = True)
+    file.replace({"InvoiceType" : {"" : "NORMAL", "C" : "RETURNS","A" : "ADJUSTMENTS"}}, inplace = True)
     df['Invoice'] = pd.to_numeric(df['Invoice'])
 
     #>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
@@ -117,8 +117,7 @@ def preprocess_data():
 
     df.fillna({"StockSubCode" : "-"}, inplace = True)
 
-    # Filling missing Customer IDs which are Unique with 5 characters
-    df.fillna({'Customer ID' : 99999}, inplace = True)
+    df['Country'] = df['Country'].str.upper()
 
     return df
 
@@ -142,24 +141,122 @@ def identifying_categories():
 
     df['Category'] = df.apply(product_classification , axis = 1)
 
+    df.drop(['IDLength','StockIDLength'], axis = 1, inplace = True)
+
+    return df
+
+def missing_customers():
+
+    df = identifying_categories()
+
+    df.fillna({
+        "Customer ID" : 0
+    }, inplace = True)
+
+    df['Customer ID'] = df['Customer ID'].astype('int64')
+
+    # Adding a prefix string to the Customer ID
+    df['New Customer ID'] = ['CUST' + str(c) for c in file['Customer ID']]
+
+    df = df.drop(['Customer ID'], axis = 1).rename(columns = {
+        'New Customer ID' : 'CustomerID'
+    })
+
     return df
 
 def sales_returns():
 
-    df = identifying_categories()
-    # creating a new df for proposing returns
-    returns_df = df[df['Quantity'] <= 0].copy()
+    df = missing_customers()
+    # creating a new df for processing returns
 
-    irrelevant_invoice_code = ['UNKNOWN CATEGORY', 'SERVICES AND NON PRODUCT']
-    irrelevant_invoice_code = [99996,99995,99997,99994,99993,99992,99991,98989,97979,90000]
+    sales_df = df[df['Quantity'] > 0].copy()
+    returns_df = df[df['Quantity'] < 0].copy()
 
-    returns_df = returns_df[
-        (~returns_df['Category'].isin(irrelevant_stock_code))
+    irrelevant_category= ['UNKNOWN CATEGORY', 'SERVICES AND NON PRODUCT']
+    irrelevant_customers = ['CUST0']
+    irrelevant_stock_code = [99996,99995,99997,99994,99993,99992,99991,98989,97979,90000]
+
+    sales_df = sales_df[
+        (~sales_df['Category'].isin(irrelevant_category))
         &
-        (~returns_df['StockCode'].isin(irrelevant_invoice_code))
+        (~sales_df['CustomerID'].isin(irrelevant_stock_code))
+        &
+        (~sales_df['StockCode'].isin(irrelevant_customers))
     ]
 
+    returns_df = returns[
+        (~returns_df['Category'].isin(irrelevant_category))
+        &
+        (~returns_df['CustomerID'].isin(irrelevant_stock_code))
+        &
+        (~returns_df['StockCode'].isin(irrelevant_customers))
+    ]
 
+    sales_df["Sales_Original_Index"] = sales_df.index
+    returns_df["Return_Original_Index"] = returns_df.index
+
+    # Rename sales columns
+    sales_df = sales_df.rename(columns={
+        "Invoice": "Sales_Invoice",
+        "Quantity": "Sales_Quantity",
+        "InvoiceDate": "Sales_Date"
+        })
+
+
+    # Rename return columns
+    returns_df = returns_df.rename(columns={
+        "Invoice": "Return_Invoice",
+        "Quantity": "Return_Quantity",
+        "InvoiceDate": "Return_Date"
+        })
+
+    matched_returns = sales_df.merge(
+    returns_df,
+    on=["StockCode","StockSubCode","CustomerID", "Price"],
+    how="inner",
+    suffixes=("_Sale", "_Return")
+    )
+
+    # Keep sales occurring before returns
+    matched_returns = matched_returns.loc[
+    matched_returns["Sales_Date"] < matched_returns["Return_Date"]
+    ].copy()
+
+    # The return quantity could be greater than the sales quantity which could be incorrect data entry
+    # The return quantity should not be greater than the sales quantity
+
+    matched_returns["Corrected_Return_Quantity"] = matched_returns.apply(
+    lambda row: -row["Sales_Quantity"]
+    if abs(row["Return_Quantity"]) > row["Sales_Quantity"]
+    else row["Return_Quantity"],
+    axis=1
+    )
+
+    df['Updated Quantity'] = df['Quantity']
+
+    df.loc[
+    matched_returns["Return_Original_Index"],
+    "Updated Quantity"
+    ] = matched_returns["Corrected_Return_Quantity"].values
+
+    return df
+
+
+def final_preprocessing():
+
+    df = sales_returns()
+
+    final_df = df[['CustomerID','Country','Invoice','StockCode','StockSubCode',"Description",'Category','Quantity','InvoiceDate','Price','Updated Quantity']]
+
+    final_df.rename(columns = {
+        "Updated Quantity" : "Quantity"
+    })
+
+    return final_df
+
+if __name__ == "__main__":
+
+    final_preprocessing()
 
 
 
