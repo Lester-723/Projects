@@ -3,26 +3,31 @@ import numpy as np
 import openpyxl
 import sys
 import argparse 
-from data_ingestion_component.py import FINAL_PATH
+#from data_ingestion_component.py import FINAL_PATH
 
-parser = argparse.ArgumentParser()
+FINAL_PATH = 'C:/Users/leste/OneDrive/Desktop/Microsoft VS Code/Github/Projects/Online Retail MLOps project/Testing/File Versions/online_retail_II.xlsx'
 
-parser.add_argument(
-    '--insert_new_file',
-    type = str,
-    required= True
-)
+# parser = argparse.ArgumentParser()
 
-input_args = parser.parse_args()
+# parser.add_argument(
+#     '--insert_new_file',
+#     type = str,
+#     required= True
+# )
 
-#folder path where data_reference sits
-sys.path.insert(0 , input_args.insert_new_file)
+# input_args = parser.parse_args()
 
+# #folder path where data_reference sits
+# sys.path.insert(0 , input_args.insert_new_file)
+
+sys.path.insert(0,'C:/Users/leste/OneDrive/Desktop/Microsoft VS Code/Github/Projects/Online Retail MLOps project/Data Reference')
 from data_reference import *
 
 def preprocess_data():
     #reading data obtained from UCIML 
     df = pd.read_excel(FINAL_PATH)
+    #dropping duplicates based on the preprocessing evidence
+    df = df.drop_duplicates()
     # data columns
     # [Invoice,StockCode,Description,Quantity,InvoiceDate,Price,Customer ID,Country]
 
@@ -46,7 +51,7 @@ def preprocess_data():
     df.loc[invoice_condition,"InvoiceType"] = invoice_filter_2.replace(r"^/s*$", pd.NA, regex=True).bfill(axis=1).iloc[:, 0]
 
     # replacing values and changing invoice datatype to numeric
-    df.replace({"InvoiceType" : {"" : "NORMAL", "C" : "RETURNS","A" : "ADJUSTMENTS"}}, inplace = True)
+    df.replace({"InvoiceType" : {"" : "NORMAL", "C" : "CANCELLED","A" : "ADJUSTMENTS"}}, inplace = True)
     df['Invoice'] = pd.to_numeric(df['Invoice'])
 
     #>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
@@ -124,7 +129,7 @@ def preprocess_data():
     df['StockCode'] = df['StockCode'].astype('int')
 
     return df
-
+#-----------------------------------------------------------------------------------------------
 
 def preprocess_description():
 
@@ -155,6 +160,8 @@ def preprocess_description():
 
     return df
 
+#---------------------------------------------------------------------------------------------------------
+
 def product_classification(row):
 
     rules = [(SERVICES, NON_PRODUCT), *OVERRIDES, *CATEGORY_PATTERNS.items()]
@@ -165,7 +172,7 @@ def product_classification(row):
     else : 
         return "UNKNOWN CATEGORY"
 
-
+#-----------------------------------------------------------------------------------------------------------
 def create_categories():
 
     df = preprocess_description()
@@ -176,7 +183,7 @@ def create_categories():
 
     return df
 
-
+#-----------------------------------------------------------------------------------------------------------
 def missing_customers():
 
     df = create_categories()
@@ -195,6 +202,7 @@ def missing_customers():
     })
 
     return df
+#-----------------------------------------------------------------------------------------------------------
 
 def sales_returns():
 
@@ -272,17 +280,32 @@ def sales_returns():
     ] = matched_returns["Corrected_Return_Quantity"].values
 
     return df
+#----------------------------------------------------------------------------------------------------------
+def extract_datetime_features():
+    
+    df = sales_returns()
 
+    df["InvoiceDate"] = pd.to_datetime(df["InvoiceDate"])
 
+    df["Year"] = df["InvoiceDate"].dt.year
+    df["Month"] = df["InvoiceDate"].dt.month
+    df["Quarter"] = df["InvoiceDate"].dt.quarter
+    df["Week"] = df["InvoiceDate"].dt.isocalendar().week
+    df["Day"] = df["InvoiceDate"].dt.day
+    df["DayOfWeek"] = df["InvoiceDate"].dt.dayofweek
+
+    return df
+
+#-----------------------------------------------------------------------------------------------------------
 def final_preprocessing():
 
-    df = sales_returns()
+    df = extract_datetime_features()
 
     df['Revenue'] = df['Price'] * df['Updated Quantity']
 
     df['Revenue'] = df['Revenue'].round(1)
     
-    final_df = df[['CustomerID','Country','Invoice','StockCode','StockSubCode',"Description",'Category','InvoiceDate','Price','Updated Quantity','Revenue']]
+    final_df = df[['CustomerID','Country','Invoice','StockCode','StockSubCode',"Description",'Category','InvoiceDate','Year','Month','Quarter','Week','Day','DayOfWeek','Price','Updated Quantity','Revenue']]
 
     final_df = final_df.rename(columns = {
         "Updated Quantity" : "Quantity"
