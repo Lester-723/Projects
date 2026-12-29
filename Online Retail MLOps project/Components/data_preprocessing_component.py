@@ -5,7 +5,6 @@ import sys
 import argparse 
 #from data_ingestion_component.py import FINAL_PATH
 
-FINAL_PATH = 'C:/Users/leste/OneDrive/Desktop/Microsoft VS Code/Github/Projects/Online Retail MLOps project/Testing/File Versions/online_retail_II.xlsx'
 
 # parser = argparse.ArgumentParser()
 
@@ -23,7 +22,7 @@ FINAL_PATH = 'C:/Users/leste/OneDrive/Desktop/Microsoft VS Code/Github/Projects/
 sys.path.insert(0,'C:/Users/leste/OneDrive/Desktop/Microsoft VS Code/Github/Projects/Online Retail MLOps project/Data Reference')
 from data_reference import *
 
-def preprocess_data():
+def preprocess_data(FINAL_PATH):
     #reading data obtained from UCIML 
     df = pd.read_excel(FINAL_PATH)
     #dropping duplicates based on the preprocessing evidence
@@ -90,8 +89,8 @@ def preprocess_data():
 
     df.loc[stock_cond2 & stock_cond3 , 'StockSubCode'] = stock_filter3.replace(r'^/s*$', pd.NA, regex  = True).bfill(axis = 1).iloc[:,0]
 
-    # replacing DSGG , DSSGSGIRL , DSSGLGIRL with a specific number
-    df.loc[stock_cond2 & stock_cond3 , 'StockCode'] = '99990'
+    # replacing DSGG , DSSGSGIRL , DSSGLGIRL , DCGSLBOY with a specific number
+    df.loc[stock_cond2 & stock_cond3 , 'StockCode'] = '99999'
 
     stock_cond4 = df['StockCode'].str.contains(r'[A-Z,a-z]') == True
     
@@ -101,17 +100,19 @@ def preprocess_data():
     
     # replacing string values within Stock Code with specific numbers
     df.loc[stock_cond4 , "StockCode"] = df.loc[stock_cond4 , "StockCode"].replace({
-        r"^POST$" : '99996', 
-        r"^PADS$" : '99995',
-        r"^GIFT$" : '99997',
-        r"^DOT$" : '99994', 
-        r"^m$": '99993',
+        r"^POST$" : '99998', 
+        r"^PADS$" : '99996',
+        r"^GIFT$" : '99997', # same stockcode as gift vouchers
+        r"^DOT$" : '99995', 
+        r"^m$": '99994',
         r"^M$": '99993',
         r"^S$": '99992',
         r"^D$": '99991',
-        r"^C2$": '98989',
-        r"^C3$" : '98989', 
-        r"^B$": '97979'
+        r"^C2$": '99989',
+        r"^C3$" : '99988', 
+        r"^B$": '99987',
+        r"ADJUST" : '99986',
+        r"TEST" : '99985'
         }, regex = True)
 
     # For unidentified StockCode or Empty Stock Code
