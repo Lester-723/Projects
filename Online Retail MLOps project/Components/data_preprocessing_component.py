@@ -3,23 +3,23 @@ import numpy as np
 import openpyxl
 import sys
 import argparse 
-#from data_ingestion_component.py import FINAL_PATH
+from data_ingestion_component.py import FINAL_PATH
 
 
-# parser = argparse.ArgumentParser()
+ parser = argparse.ArgumentParser()
 
-# parser.add_argument(
-#     '--insert_new_file',
-#     type = str,
-#     required= True
-# )
+parser.add_argument(
+    '--insert_new_file',
+    type = str,
+    required= True
+)
 
-# input_args = parser.parse_args()
+input_args = parser.parse_args()
 
-# #folder path where data_reference sits
-# sys.path.insert(0 , input_args.insert_new_file)
+#folder path where data_reference sits
+sys.path.insert(0 , input_args.insert_new_file)
 
-sys.path.insert(0,'C:/Users/leste/OneDrive/Desktop/Microsoft VS Code/Github/Projects/Online Retail MLOps project/Data Reference')
+sys.path.insert(0,input_args.insert_new_file)
 from data_reference import *
 
 def preprocess_data(FINAL_PATH):
