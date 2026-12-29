@@ -8,7 +8,7 @@ import argparse
 FINAL_PATH =  'C:/Users/leste/OneDrive/Desktop/Microsoft VS Code/Github/Projects/Online Retail MLOps project/File Versions/online_retail_II.xlsx'
 
 sys.path.insert(0,'C:/Users/leste/OneDrive/Desktop/Microsoft VS Code/Github/Projects/Online Retail MLOps project/Data Reference')
-from data_reference import *
+from category_expressions import *
 
 def preprocess_data():
     #reading data obtained from UCIML 
@@ -219,84 +219,7 @@ def missing_customers():
     })
 
     return df
-#-----------------------------------------------------------------------------------------------------------
 
-def sales_returns():
-
-    df = missing_customers()
-    # creating a new df for processing returns
-
-    sales_df = df[df['Quantity'] > 0].copy()
-    returns_df = df[df['Quantity'] < 0].copy()
-
-    irrelevant_category= ['UNKNOWN CATEGORY', 'SERVICES AND NON PRODUCT']
-    irrelevant_customers = ['CUST0']
-    irrelevant_stock_code = [99996,99995,99997,99994,99993,99992,99991,98989,97979,90000]
-
-    sales_df = sales_df[
-        (~sales_df['Category'].isin(irrelevant_category))
-        &
-        (~sales_df['CustomerID'].isin(irrelevant_stock_code))
-        &
-        (~sales_df['StockCode'].isin(irrelevant_customers))
-    ]
-
-    returns_df = returns_df[
-        (~returns_df['Category'].isin(irrelevant_category))
-        &
-        (~returns_df['CustomerID'].isin(irrelevant_stock_code))
-        &
-        (~returns_df['StockCode'].isin(irrelevant_customers))
-    ]
-
-    sales_df["Sales_Original_Index"] = sales_df.index
-    returns_df["Return_Original_Index"] = returns_df.index
-
-    # Rename sales columns
-    sales_df = sales_df.rename(columns={
-        "Invoice": "Sales_Invoice",
-        "Quantity": "Sales_Quantity",
-        "InvoiceDate": "Sales_Date"
-        })
-
-
-    # Rename return columns
-    returns_df = returns_df.rename(columns={
-        "Invoice": "Return_Invoice",
-        "Quantity": "Return_Quantity",
-        "InvoiceDate": "Return_Date"
-        })
-
-    matched_returns = sales_df.merge(
-    returns_df,
-    on=["StockCode","StockSubCode","CustomerID", "Price"],
-    how="inner",
-    suffixes=("_Sale", "_Return")
-    )
-
-    # Keep sales occurring before returns
-    matched_returns = matched_returns.loc[
-    matched_returns["Sales_Date"] < matched_returns["Return_Date"]
-    ].copy()
-
-    # The return quantity could be greater than the sales quantity which could be incorrect data entry
-    # The return quantity should not be greater than the sales quantity
-
-    matched_returns["Corrected_Return_Quantity"] = matched_returns.apply(
-    lambda row: -row["Sales_Quantity"]
-    if abs(row["Return_Quantity"]) > row["Sales_Quantity"]
-    else row["Return_Quantity"],
-    axis=1
-    )
-
-    df['Updated Quantity'] = df['Quantity']
-
-    df.loc[
-    matched_returns["Return_Original_Index"],
-    "Updated Quantity"
-    ] = matched_returns["Corrected_Return_Quantity"].values
-
-    return df
 #----------------------------------------------------------------------------------------------------------
 def extract_datetime_features():
     
