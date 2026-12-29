@@ -5,24 +5,12 @@ import sys
 import argparse 
 #from data_ingestion_component.py import FINAL_PATH
 
-
-# parser = argparse.ArgumentParser()
-
-# parser.add_argument(
-#     '--insert_new_file',
-#     type = str,
-#     required= True
-# )
-
-# input_args = parser.parse_args()
-
-# #folder path where data_reference sits
-# sys.path.insert(0 , input_args.insert_new_file)
+FINAL_PATH =  'C:/Users/leste/OneDrive/Desktop/Microsoft VS Code/Github/Projects/Online Retail MLOps project/File Versions/online_retail_II.xlsx'
 
 sys.path.insert(0,'C:/Users/leste/OneDrive/Desktop/Microsoft VS Code/Github/Projects/Online Retail MLOps project/Data Reference')
 from data_reference import *
 
-def preprocess_data(FINAL_PATH):
+def preprocess_data():
     #reading data obtained from UCIML 
     df = pd.read_excel(FINAL_PATH)
     #dropping duplicates based on the preprocessing evidence
@@ -111,8 +99,6 @@ def preprocess_data(FINAL_PATH):
         r"^C2$": '99989',
         r"^C3$" : '99988', 
         r"^B$": '99987',
-        r"ADJUST" : '99986',
-        r"TEST" : '99985'
         }, regex = True)
 
     # For unidentified StockCode or Empty Stock Code
@@ -162,13 +148,43 @@ def preprocess_description():
     return df
 
 #---------------------------------------------------------------------------------------------------------
+# Accounting for singular words accounting in the description that can be missed in identification
+def singular(word):
+    if len(word) > 3 and word.endswith("IES"):
+        return word[:-1] if word[:-1] in IE_WORDS else word[:-3] + "Y"
+    if re.search(r"(SS|X|CH|SH)ES$", word):
+        return word[:-2]
+    if len(word) > 2 and word.endswith("S") and not word.endswith(("SS", "US", "IS", "'S")):
+        return word[:-1]
+    return word
+
+
+def plural(word):
+    if re.search(r"[^AEIOU]Y$", word):
+        return word[:-1] + "IES"
+    if re.search(r"(S|X|CH|SH)$", word):
+        return word + "ES"
+    return word + "S"
+
+
+#This function takes one description and returns several spellings of it, 
+#so a rule can match whether it was written with the singular or the plural.
+def variants(text):
+    words = [singular(w) for w in text.split()]
+    forms = [text, " ".join(words)]
+    for i, word in enumerate(words):
+        if word.isalpha():
+            forms.append(" ".join(words[:i] + [plural(word)] + words[i + 1:]))
+    return forms
+
 
 def product_classification(row):
-
+    text = re.sub(r"\s+", " ", row.upper()).strip()
+    forms = variants(text)
     rules = [(SERVICES, NON_PRODUCT), *OVERRIDES, *CATEGORY_PATTERNS.items()]
     if row != "UNKNOWN":
         for category , patterns in rules:
-            if re.search(patterns , row):
+            if any(re.search(patterns, form) for form in forms):
                 return category
     else : 
         return "UNKNOWN CATEGORY"
@@ -313,12 +329,6 @@ def final_preprocessing():
     })
 
     return final_df
-
-if __name__ == "__main__":
-
-    final_preprocessing()
-
-
 
 
 
