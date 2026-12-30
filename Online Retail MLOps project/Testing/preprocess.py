@@ -10,7 +10,7 @@ FINAL_PATH =  'C:/Users/leste/OneDrive/Desktop/Microsoft VS Code/Github/Projects
 sys.path.insert(0,'C:/Users/leste/OneDrive/Desktop/Microsoft VS Code/Github/Projects/Online Retail MLOps project/Data Reference')
 from category_expressions import *
 
-def preprocess_data(df):
+def preprocess_invoice_and_stock():
     #reading data obtained from UCIML 
     df = pd.read_excel(FINAL_PATH)
     #dropping duplicates based on the preprocessing evidence
@@ -198,7 +198,7 @@ def create_categories(df):
     return df
 
 #-----------------------------------------------------------------------------------------------------------
-def missing_customers(df):
+def fix_missing_customers(df):
 
     df.fillna({
         "Customer ID" : 0
@@ -235,15 +235,73 @@ def revenue_calculation(df):
     df['Revenue'] = df['Price'] * df['Updated Quantity']
 
     df['Revenue'] = df['Revenue'].round(1)
-    
+
     df = df[['CustomerID','Country','Invoice','StockCode','StockSubCode',"Description",'Category','InvoiceDate','Year','Month','Quarter','Week','Day','DayOfWeek','Price','Quantity','Revenue']]
 
-    return final_df
+    return df
 
 
+def preprocess_data(df):
 
+    df = preprocess_invoice_and_stock()
 
+    df = preprocess_description(df)
 
+    df = create_categories(df)
+
+    df = fix_missing_customers(df)
+
+    df = extract_datetime_features(df)
+
+    df = revenue_calculation(df)
+
+def price_condition(row):
+    
+    if row['Price'] == 0:
+        return row['Mode Price']
+    else:
+        return row['Price']
+
+def price_correction(df):
+
+    #creating composite product-date composite key for filtering 
+
+    df['Product-Date-Key'] = (df['StockCode'].astype(str) + "-" + 
+                              df['StockSubCode'].astype(str) + "-" +
+                              df['Year'].astype(str) + "-" + 
+                              df['Quarter'].astype(str))
+
+    zero_price_df = df[df['Price'] == 0][['Product-Date-Key','Price']].drop_duplicates()
+
+    has_price_df = df[
+    (df['Product-Date-Key'].isin(zero_price_df['Product-Date-Key']))
+    & 
+    (df['Price'] > 0)
+    ][['Product-Date-Key','Price']]
+
+    price_group = has_price_df.groupby(['Product-Date-Key'])['Price']
+    
+    # calculating the mode price
+    mode_price_df = price_group.agg(lambda x : x.mode().iloc[0]).reset_index()
+  
+    mode_price_df = mode_price_df.rename(columns= {
+    'Price' : 'Mode Price'
+    })
+
+    df = df.merge(mode_price_df, on = ['Product-Date-Key'], how = 'left')
+
+    df['Updated_Price'] = df.apply(price_condition, axis = 1)
+
+    # missing values are identified even after correcting most zero prices with mode
+    df = df.sort_values(by=['StockCode', 'StockSubCode', 'InvoiceDate'])
+
+    # filling  Missing values by grouping the StockCode and StockSub Code on the sorted dataframe
+    df['Updated_Price'] = df.groupby(['StockCode','StockSubCode'])['Updated_Price'].ffill()
+
+    # filling unresolved rows 
+    df.fillna({'Updated_Price' : 0} ,  inplace = True)
+
+    return df
 
 
 
