@@ -22,7 +22,7 @@ sys.path.insert(0 , input_args.insert_new_file)
 from category_expressions import *
 from quantity_returns import * 
 
-def preprocess_data():
+def preprocess_data(df):
     #reading data obtained from UCIML 
     df = pd.read_excel(FINAL_PATH)
     #dropping duplicates based on the preprocessing evidence
@@ -130,9 +130,8 @@ def preprocess_data():
     return df
 #-----------------------------------------------------------------------------------------------
 
-def preprocess_description():
+def preprocess_description(df):
 
-    df = preprocess_data()
     #checking description length for irrelevant descriptions
     description_chars = []
     for chars in df['Description']:
@@ -203,9 +202,7 @@ def product_classification(row):
         return "UNKNOWN CATEGORY"
 
 #-----------------------------------------------------------------------------------------------------------
-def create_categories():
-
-    df = preprocess_description()
+def create_categories(df):
     
     df['Category'] = df['Description'].apply(product_classification)
 
@@ -214,9 +211,7 @@ def create_categories():
     return df
 
 #-----------------------------------------------------------------------------------------------------------
-def missing_customers():
-
-    df = create_categories()
+def missing_customers(df):
 
     df.fillna({
         "Customer ID" : 0
@@ -234,10 +229,8 @@ def missing_customers():
     return df
 
 #----------------------------------------------------------------------------------------------------------
-def extract_datetime_features():
+def extract_datetime_features(df):
     
-    df = missing_customers()
-
     df["InvoiceDate"] = pd.to_datetime(df["InvoiceDate"])
 
     df["Year"] = df["InvoiceDate"].dt.year
@@ -250,21 +243,15 @@ def extract_datetime_features():
     return df
 
 #-----------------------------------------------------------------------------------------------------------
-def final_preprocessing():
+def revenue_calculation(df):
 
-    df = extract_datetime_features()
-
-    df['Revenue'] = df['Price'] * df['Updated Quantity']
+    df['Revenue'] = df['Price'] * df['Quantity']
 
     df['Revenue'] = df['Revenue'].round(1)
     
-    final_df = df[['CustomerID','Country','Invoice','StockCode','StockSubCode',"Description",'Category','InvoiceDate','Year','Month','Quarter','Week','Day','DayOfWeek','Price','Updated Quantity','Revenue']]
+    df = df[['CustomerID','Country','Invoice','StockCode','StockSubCode',"Description",'Category','InvoiceDate','Year','Month','Quarter','Week','Day','DayOfWeek','Quantity','Price','Revenue']]
 
-    final_df = final_df.rename(columns = {
-        "Updated Quantity" : "Quantity"
-    })
-
-    return final_df
+    return df
 
 if __name__ == "__main__":
 

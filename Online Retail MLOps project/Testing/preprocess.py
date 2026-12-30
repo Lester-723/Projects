@@ -10,7 +10,7 @@ FINAL_PATH =  'C:/Users/leste/OneDrive/Desktop/Microsoft VS Code/Github/Projects
 sys.path.insert(0,'C:/Users/leste/OneDrive/Desktop/Microsoft VS Code/Github/Projects/Online Retail MLOps project/Data Reference')
 from category_expressions import *
 
-def preprocess_data():
+def preprocess_data(df):
     #reading data obtained from UCIML 
     df = pd.read_excel(FINAL_PATH)
     #dropping duplicates based on the preprocessing evidence
@@ -118,9 +118,8 @@ def preprocess_data():
     return df
 #-----------------------------------------------------------------------------------------------
 
-def preprocess_description():
+def preprocess_description(df):
 
-    df = preprocess_data()
     #checking description length for irrelevant descriptions
     description_chars = []
     for chars in df['Description']:
@@ -190,9 +189,7 @@ def product_classification(row):
         return "UNKNOWN CATEGORY"
 
 #-----------------------------------------------------------------------------------------------------------
-def create_categories():
-
-    df = preprocess_description()
+def create_categories(df):
     
     df['Category'] = df['Description'].apply(product_classification)
 
@@ -201,9 +198,7 @@ def create_categories():
     return df
 
 #-----------------------------------------------------------------------------------------------------------
-def missing_customers():
-
-    df = create_categories()
+def missing_customers(df):
 
     df.fillna({
         "Customer ID" : 0
@@ -221,10 +216,8 @@ def missing_customers():
     return df
 
 #----------------------------------------------------------------------------------------------------------
-def extract_datetime_features():
+def extract_datetime_features(df):
     
-    df = sales_returns()
-
     df["InvoiceDate"] = pd.to_datetime(df["InvoiceDate"])
 
     df["Year"] = df["InvoiceDate"].dt.year
@@ -237,19 +230,13 @@ def extract_datetime_features():
     return df
 
 #-----------------------------------------------------------------------------------------------------------
-def final_preprocessing():
-
-    df = extract_datetime_features()
+def revenue_calculation(df):
 
     df['Revenue'] = df['Price'] * df['Updated Quantity']
 
     df['Revenue'] = df['Revenue'].round(1)
     
-    final_df = df[['CustomerID','Country','Invoice','StockCode','StockSubCode',"Description",'Category','InvoiceDate','Year','Month','Quarter','Week','Day','DayOfWeek','Price','Updated Quantity','Revenue']]
-
-    final_df = final_df.rename(columns = {
-        "Updated Quantity" : "Quantity"
-    })
+    df = df[['CustomerID','Country','Invoice','StockCode','StockSubCode',"Description",'Category','InvoiceDate','Year','Month','Quarter','Week','Day','DayOfWeek','Price','Quantity','Revenue']]
 
     return final_df
 
