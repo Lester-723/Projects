@@ -230,30 +230,6 @@ def extract_datetime_features(df):
     return df
 
 #-----------------------------------------------------------------------------------------------------------
-def revenue_calculation(df):
-
-    df['Revenue'] = df['Price'] * df['Updated Quantity']
-
-    df['Revenue'] = df['Revenue'].round(1)
-
-    df = df[['CustomerID','Country','Invoice','StockCode','StockSubCode',"Description",'Category','InvoiceDate','Year','Month','Quarter','Week','Day','DayOfWeek','Price','Quantity','Revenue']]
-
-    return df
-
-
-def preprocess_data(df):
-
-    df = preprocess_invoice_and_stock()
-
-    df = preprocess_description(df)
-
-    df = create_categories(df)
-
-    df = fix_missing_customers(df)
-
-    df = extract_datetime_features(df)
-
-    df = revenue_calculation(df)
 
 def price_condition(row):
     
@@ -303,7 +279,34 @@ def price_correction(df):
 
     return df
 
+#-----------------------------------------------------------------------------------------------------------
+def revenue_calculation(df):
 
+    df['Revenue'] = df['Updated_Price'] * df['Quantity']
+
+    df['Revenue'] = df['Revenue'].round(1)
+
+    df = df[['CustomerID','Country','Invoice','StockCode','StockSubCode',"Description",'Category','InvoiceDate','Year','Month','Quarter','Week','Day','DayOfWeek','Updated_Price','Quantity','Revenue']]
+
+    df = df.rename(columns = {
+            "Updated_Price" : "Price"
+    })
+    
+    return df
+
+def preprocess_data(df):
+
+    df = preprocess_invoice_and_stock()
+
+    df = preprocess_description(df)
+
+    df = create_categories(df)
+
+    df = fix_missing_customers(df)
+
+    df = extract_datetime_features(df)
+
+    df = revenue_calculation(df)
 
 
 
