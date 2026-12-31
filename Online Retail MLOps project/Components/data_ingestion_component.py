@@ -59,20 +59,19 @@ ZIP_FILE_PATH = RAW_DIR / "download_file.zip"
 # The final dataset path
 FINAL_PATH = PROJECT_ROOT / "data" / DATASET_NAME
 
-
-
-os.makedirs(ZIP_FILE_PATH , exist_ok = True) 
 os.makedirs(RAW_DIR , exist_ok= True)
 os.makedirs(METADATA_DIR , exist_ok= True)
 os.makedirs(FINAL_PATH , exist_ok= True)
 
+
+read_chunk_size = 1024*1024
 #--------------------------------------------------------------------------------------------------------
 
 # reading and verifying the digital finger print of the source
 def calculate_sha256(file):
-    sha256 = hashlib.sha256
+    sha256 = hashlib.sha256()
 
-    read_chunk_size = 1024*1024
+   
     # reading the file in binary code
     with open(file, "rb") as file:
         #each chunk in this case is represented as 1 MB of data
@@ -80,7 +79,7 @@ def calculate_sha256(file):
             #the sha256 algorithm then stores the chunks in its internal memory
             sha256.update(chunks) 
         #after all the chunks have been processed the digital footprint is created
-        return sha256.hexigest() 
+        return sha256.hexdigest() 
 
 #---------------------------------------------------------------------------------------------------------
 
@@ -96,8 +95,9 @@ def get_data(input_args):
 
 
     # rading the chunks and writing to an empty zip file
-    with open(ZIP_FILE_PATHH , "wb") as file: #creating an empty zip to stores the chunks
-        for chunks in responese.iter_content(chunk_size= read_chunk_size): #iterating through the chunk size specifyed and writing it to the zip file
+    #creating an empty zip to stores the chunks
+    with open(ZIP_FILE_PATH , "wb") as file: 
+        for chunks in response.iter_content(chunk_size= read_chunk_size): #iterating through the chunk size specifyed and writing it to the zip file
             if chunks:
                 file.write(chunks)
 
@@ -112,7 +112,7 @@ def check_and_read_from_zip_data(input_args):
         raise ValueError("The Downloaded file is not a zip file")
     else: 
         with zipfile.ZipFile(zip_file_path , "r") as archive_file:
-            bad_file = archive_file.test_zip #checking if the zipfile is corrupted or not
+            bad_file = archive_file.testzip() #checking if the zipfile is corrupted or not
             if bad_file:
                 raise ValueError(f"The zipfile {bad_file} is corrupted")
             else:
@@ -125,19 +125,19 @@ def extract_data(input_args):
     archived_zip_file = check_and_read_from_zip_data(input_args)
     # store the workbook name if the workbook is an excel file
     with zipfile.ZipFile(archived_zip_file , "r") as downloaded_file:
-        with open(final_path, "wb") as excel_file:
+        with open(FINAL_PATH, "wb") as excel_file:
             for wb_name in downloaded_file.namelist():
                 if wb_name.lower().endswith("xlsx"):
                         workbook_name.append(wb_name)
             if len(workbook_name) != 1:
-                    #expecting on one excel workbook to exist
+                    #expecting  one excel workbook to exist
                     raise ValueError("There should be only 1 excel workbook")
-            with archive_file.open(workbook_name[0]) as source:
+            with downloaded_file.open(workbook_name[0]) as source:
                     with open(FINAL_PATH, 'wb') as destination:
                         while chunks:= source.read(read_chunk_size):
                             # opening the excel file within the zip file and writing it in the final destination file
                             destination.write(chunks)
-        if final_path.stat().st_size() == 0:
+        if FINAL_PATH.stat().st_size == 0:
             raise ValueError("Excel workbook empty")
 
     return FINAL_PATH
@@ -149,8 +149,8 @@ def metadata_storage(input_args):
     final_path = extract_data(input_args)
     checksum = calculate_sha256(final_path)
 
-    mlflow.set_tracking_uri(input_args.azure_tracking_id)
-    mlflow.set_experiment(experiment_name = input_args.azure_experiment_name)
+    mlflow.set_tracking_uri(input_args.tracking_id)
+    mlflow.set_experiment(experiment_name = input_args.experiment_name)
     metadata_path = METADATA_DIR / "data_ingestion_version.json"
 
     metadata = {
@@ -162,7 +162,7 @@ def metadata_storage(input_args):
 
     #creating a local copy of the metadata
     metadata_path.write_text(
-    son.dumps(metadata , indent= 4),
+    json.dumps(metadata , indent= 4),
     encoding = "UTF-8"
     )
 
