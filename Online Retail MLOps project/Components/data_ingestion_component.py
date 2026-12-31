@@ -7,6 +7,8 @@ import zipfile
 import argparse
 import os
 import mlflow
+import azureml-mlflow
+from openpyxl import load_workbook
 
 
 parser = argparse.ArgumentParser()
@@ -139,6 +141,18 @@ def extract_data(input_args):
                             destination.write(chunks)
         if FINAL_PATH.stat().st_size == 0:
             raise ValueError("Excel workbook empty")
+
+        workbook = load_workbook(FINAL_PATH, read_only=True)
+        has_data = any(
+        cell is not None
+        for sheet in workbook.worksheets
+        for row in sheet.iter_rows(values_only=True)
+        for cell in row
+        )
+        workbook.close()
+
+        if not has_data:
+            raise ValueError("Excel workbook has no data")
 
     return FINAL_PATH
 #--------------------------------------------------------------------------------------------------------------
