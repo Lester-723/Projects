@@ -300,7 +300,7 @@ def revenue_calculation(df):
 
     df['Revenue'] = df['Revenue'].round(1)
 
-    df = df[['CustomerID','Country','Invoice','StockCode','StockSubCode',"Description",'Category','InvoiceDate','Year','Month','Quarter','Week','Day','DayOfWeek','Updated_Price','Quantity','Revenue']]
+    df = df[['CustomerID','Country','Invoice','InvoiceType','StockCode','StockSubCode',"Description",'Category','InvoiceDate','Year','Month','Quarter','Week','Day','DayOfWeek','Updated_Price','Quantity','Revenue']]
 
     df = df.rename(columns = {
             "Updated_Price" : "Price"
