@@ -7,7 +7,6 @@ import zipfile
 import argparse
 import os
 import mlflow
-import azureml-mlflow
 from openpyxl import load_workbook
 
 

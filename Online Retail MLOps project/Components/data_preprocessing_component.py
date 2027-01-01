@@ -6,7 +6,7 @@ import argparse
 from data_ingestion_component.py import FINAL_PATH
 
 
- parser = argparse.ArgumentParser()
+parser = argparse.ArgumentParser()
 
 parser.add_argument(
     '--insert_new_file',
